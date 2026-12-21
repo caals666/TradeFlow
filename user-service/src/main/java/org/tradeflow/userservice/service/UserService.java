@@ -111,6 +111,31 @@ public class UserService {
                 .compact();
     }
 
+    public UserResponse addFunds(String userId, BigDecimal amount) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(()-> new RuntimeException("User not found: "+userId));
+
+        user.setWalletBalance(user.getWalletBalance().add(amount));
+
+        User savedUser = userRepository.save(user);
+
+        log.info("Funds {} Added to User: {}", amount, savedUser.getId());
+        return mapToResponse(user);
+    }
+
+    public UserResponse deductFunds(String userId, BigDecimal amount) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(()-> new RuntimeException("User not found: "+userId));
+
+        if(user.getWalletBalance().compareTo(amount)<0){
+            throw new RuntimeException("Insufficient funds to deduct");
+        }
+        user.setWalletBalance(user.getWalletBalance().subtract(amount));
+        User savedUser = userRepository.save(user);
+        log.info("Funds {} Removed from User: {}", amount, savedUser.getId());
+        return mapToResponse(savedUser);
+    }
+
     private AuthResponse buildAuthResponse(User user, String token, String refreshToken) {
         return AuthResponse.builder()
                 .userid(user.getId())
